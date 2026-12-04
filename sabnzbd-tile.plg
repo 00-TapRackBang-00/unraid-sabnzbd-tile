@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "sabnzbd-tile">
 <!ENTITY author    "00-TapRackBang-00">
-<!ENTITY version   "2026.12.04">
+<!ENTITY version   "2026.12.04a">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/00-TapRackBang-00/unraid-sabnzbd-tile/main/sabnzbd-tile.plg">
 <!ENTITY pkgURL    "https://github.com/00-TapRackBang-00/unraid-sabnzbd-tile/releases/download/&version;">
 <!ENTITY plgPATH   "/boot/config/plugins/&name;">
@@ -16,6 +16,11 @@
         support="https://github.com/00-TapRackBang-00/unraid-sabnzbd-tile">
 
 <CHANGES>
+###2026.12.04a
+- Fix: long file names no longer widen the tile
+- Fix: peak now includes speeds shown in the header between samples
+- New: total connections row under the server list
+
 ###2026.12.04
 - New: speed units setting (MB/s or Mbps)
 - New: 30-minute speed graph with peak and average speed
@@ -40,7 +45,7 @@
 -->
 <FILE Name="&plgPATH;/&name;.txz" Run="upgradepkg --install-new">
 <URL>&pkgURL;/&name;.txz</URL>
-<MD5>5b1985d7a6295bb1e65c2095d4cc1992</MD5>
+<MD5>574672eafcd035e66c4862a13ab39d69</MD5>
 </FILE>
 
 <!-- Speed sampler for the graph, peak and average (runs each minute) -->

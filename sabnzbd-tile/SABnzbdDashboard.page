@@ -55,8 +55,9 @@ EOT;
 #sab-line    { fill:none; stroke:#f4a11c; stroke-width:1.5; vector-effect:non-scaling-stroke; }
 /* servers left, graph right */
 .sab-lower   { display:flex; gap:10px; align-items:stretch; margin-top:2px; }
-#sab-servers { flex:0 0 auto; min-width:128px; min-height:91px; font-size:10px; line-height:13px; color:#999; }
+#sab-servers { flex:0 0 auto; min-width:128px; min-height:105px; font-size:10px; line-height:13px; color:#999; }
 .sab-srv     { display:flex; justify-content:space-between; gap:8px; white-space:nowrap; }
+.sab-total   { border-top:1px solid rgba(255,255,255,.15); font-weight:bold; }
 .sab-srv b   { color:#ccc; font-weight:normal; }
 .sab-srv.on b { color:#f4a11c; }
 .sab-gcol    { flex:1; min-width:0; display:flex; flex-direction:column; }
@@ -70,6 +71,8 @@ EOT;
 #tblSabNzbdTile .tile-header { margin:0 !important; padding-bottom:0 !important; min-height:0 !important; }
 #tblSabNzbdTile .tile-header-left .section { margin:0; }
 #tblSabNzbdTile h3.tile-header-main { margin:0; }
+/* long names must never widen the tile: these boxes ignore their text when columns are sized */
+.sab-last-w, .sab-qname-w { contain:inline-size; }
 .sab-empty   { color:#777; font-style:italic; font-size:12px; }
 /* Last completed (header middle) */
 .sab-last-w  { flex:1; min-width:0; overflow:hidden; display:flex; align-items:center; justify-content:center; padding:0 6px; }
@@ -162,10 +165,13 @@ EOT;
         bodyEl.innerHTML = html;
 
         var srv = document.getElementById('sab-servers');
-        if (srv) srv.innerHTML = (data.servers || []).map(function(s) {
+        var list = data.servers || [], act = 0, tot = 0;
+        list.forEach(function(s) { act += s.active; tot += s.total; });
+        if (srv) srv.innerHTML = list.map(function(s) {
             return '<div class="sab-srv' + (s.active ? ' on' : '') + '"><span>' + esc(s.name)
                  + '</span><b>' + s.active + '/' + s.total + '</b></div>';
-        }).join('');
+        }).join('') + (list.length ? '<div class="sab-srv sab-total' + (act ? ' on' : '') + '"><span>Total</span><b>'
+            + act + '/' + tot + '</b></div>' : '');
 
         var h = data.hist || [];
         var max = Math.max.apply(null, h.concat([1]));

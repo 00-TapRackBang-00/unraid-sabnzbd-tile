@@ -66,6 +66,12 @@ if ($live) {
     $conv = function ($k) use ($mbit) { return round($mbit ? $k * 1024 * 8 / 1000000 : $k / 1024, $mbit ? 0 : 1); };
     $unit = $mbit ? ' Mbps' : ' MB/s';
     $s = $live['stats'];
+    // a speed shown in the header counts toward the peak even if the sampler missed it
+    $seenFile = '/tmp/sabnzbd-tile/seen';
+    $seen = (float)@file_get_contents($seenFile);
+    $now  = (float)($qdata['queue']['kbpersec'] ?? 0);
+    if ($now > max($seen, $s['peak'])) { $seen = $now; @file_put_contents($seenFile, (string)$now, LOCK_EX); }
+    $s['peak'] = max($s['peak'], $seen);
     $out['hist'] = array_map($conv, $live['hist']);
     $out['peak'] = $s['peak'] > 0 ? $conv($s['peak']) . $unit : '';
     $out['avg']  = $s['count'] > 0 ? $conv($s['sum'] / $s['count']) . $unit : '';

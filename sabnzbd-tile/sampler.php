@@ -24,6 +24,8 @@ for ($n = 0; $n < 6; $n++) {
     $stats = $live['stats'] ?? $read($statsFile, ['peak' => 0, 'peakAt' => 0, 'sum' => 0, 'count' => 0]);
     $hist  = array_slice(array_merge($live['hist'] ?? [], [round($k)]), -180); // 30 min
     $newPeak = false;
+    $seen = (float)@file_get_contents("$dir/seen"); // peaks the dashboard saw between samples
+    if ($seen > $stats['peak']) { $stats['peak'] = $seen; $stats['peakAt'] = time(); $newPeak = true; }
     // average counts only real downloading (over 1 MB/s), not idle or unpacking pauses
     if ($k > 1024) { $stats['sum'] += $k; $stats['count']++; }
     if ($k > $stats['peak']) { $newPeak = $k > $stats['peak'] * 1.02; $stats['peak'] = $k; $stats['peakAt'] = time(); }
