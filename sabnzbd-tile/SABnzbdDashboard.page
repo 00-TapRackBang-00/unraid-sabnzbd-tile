@@ -21,8 +21,10 @@ $mytiles[$pluginname]['column3'] = <<<EOT
     <span class="sab-last-w"><span id="sab-last"></span></span>
     <span style="padding-right:6px; text-align:right; line-height:1.4; display:flex; flex-direction:column; align-items:flex-end; gap:0;">
         <span id="sab-speed" style="display:block; font-size:13px; font-weight:bold; color:#f4a11c; white-space:nowrap;"></span>
-        <span id="sab-eta"   style="display:block; font-size:10px; color:#888; white-space:nowrap;"></span>
-        <a href="/Settings/SABnzbd" title="SABnzbd Settings" style="display:block; margin-top:4px; font-size:12px; color:#555; text-decoration:none; line-height:1;"><i class="fa fa-cog"></i></a>
+        <span style="display:flex; align-items:center; gap:6px;">
+            <span id="sab-eta" style="display:block; font-size:10px; color:#888; white-space:nowrap;"></span>
+            <a href="/Settings/SABnzbd" title="SABnzbd Settings" style="font-size:12px; color:#555; text-decoration:none; line-height:1;"><i class="fa fa-cog"></i></a>
+        </span>
     </span>
 </span>
 </td>
@@ -30,6 +32,16 @@ $mytiles[$pluginname]['column3'] = <<<EOT
 <tr>
 <td style="vertical-align:top; padding-top:1px; width:100%;">
     <div id="sab-body"></div>
+    <div class="sab-lower">
+        <div id="sab-servers"></div>
+        <div class="sab-gcol">
+            <svg id="sab-graph" viewBox="0 0 179 40" preserveAspectRatio="none">
+                <polygon id="sab-area" points=""></polygon>
+                <polyline id="sab-line" points=""></polyline>
+            </svg>
+            <div class="sab-stats"><span id="sab-peak"></span><span>last 30 min</span><span id="sab-avg"></span></div>
+        </div>
+    </div>
 </td>
 </tr>
 </tbody>
@@ -37,12 +49,33 @@ EOT;
 ?>
 <style>
 /* ── SABnzbd Tile ────────────────────────────────────────── */
+.sab-stats   { display:flex; justify-content:space-between; font-size:10px; color:#888; }
+#sab-graph   { display:block; width:100%; flex:1; min-height:0; height:76px; border-bottom:1px solid rgba(255,255,255,.15); }
+#sab-area    { fill:rgba(244,161,28,.15); stroke:none; }
+#sab-line    { fill:none; stroke:#f4a11c; stroke-width:1.5; vector-effect:non-scaling-stroke; }
+/* servers left, graph right */
+.sab-lower   { display:flex; gap:10px; align-items:stretch; margin-top:2px; }
+#sab-servers { flex:0 0 auto; min-width:128px; min-height:91px; font-size:10px; line-height:13px; color:#999; }
+.sab-srv     { display:flex; justify-content:space-between; gap:8px; white-space:nowrap; }
+.sab-srv b   { color:#ccc; font-weight:normal; }
+.sab-srv.on b { color:#f4a11c; }
+.sab-gcol    { flex:1; min-width:0; display:flex; flex-direction:column; }
+/* fixed heights so the tile never grows or shrinks between states */
+#sab-body    { height:28px; overflow:hidden; }
+#sab-speed, #sab-eta { height:15px; line-height:15px; overflow:hidden; }
+#sab-status  { display:inline-block; white-space:nowrap; }
+.sab-stats   { height:14px; overflow:hidden; white-space:nowrap; }
+/* tighten Unraid's default tile spacing */
+#tblSabNzbdTile > tr > td { padding-top:2px !important; padding-bottom:2px !important; height:auto !important; line-height:normal; }
+#tblSabNzbdTile .tile-header { margin:0 !important; padding-bottom:0 !important; min-height:0 !important; }
+#tblSabNzbdTile .tile-header-left .section { margin:0; }
+#tblSabNzbdTile h3.tile-header-main { margin:0; }
 .sab-empty   { color:#777; font-style:italic; font-size:12px; }
 /* Last completed (header middle) */
 .sab-last-w  { flex:1; min-width:0; overflow:hidden; display:flex; align-items:center; justify-content:center; padding:0 6px; }
 #sab-last    { font-size:10px; color:#666; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
 /* Queue item */
-.sab-qitem   { padding:2px 0 3px; }
+.sab-qitem   { padding:0 0 2px; }
 .sab-qhd     { display:flex; justify-content:space-between; align-items:baseline; gap:6px; margin-bottom:3px; }
 .sab-qname-w { flex:1; min-width:0; overflow:hidden; }
 .sab-qname   { font-size:11px; font-weight:bold; color:#ddd; white-space:nowrap; display:block; }
@@ -127,6 +160,26 @@ EOT;
         }
 
         bodyEl.innerHTML = html;
+
+        var srv = document.getElementById('sab-servers');
+        if (srv) srv.innerHTML = (data.servers || []).map(function(s) {
+            return '<div class="sab-srv' + (s.active ? ' on' : '') + '"><span>' + esc(s.name)
+                 + '</span><b>' + s.active + '/' + s.total + '</b></div>';
+        }).join('');
+
+        var h = data.hist || [];
+        var max = Math.max.apply(null, h.concat([1]));
+        var pts = h.map(function(v, i) {
+            return (180 - h.length + i) + ',' + (39 - v / max * 37).toFixed(1);
+        }).join(' ');
+        var line = document.getElementById('sab-line');
+        if (line) {
+            line.setAttribute('points', pts);
+            document.getElementById('sab-area').setAttribute('points',
+                h.length ? (180 - h.length) + ',40 ' + pts + ' 179,40' : '');
+            document.getElementById('sab-peak').textContent = data.peak ? 'Peak ' + data.peak : '';
+            document.getElementById('sab-avg').textContent  = data.avg ? 'Avg ' + data.avg : '';
+        }
         applyScroll(bodyEl);
     }
 

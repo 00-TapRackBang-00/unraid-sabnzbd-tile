@@ -22,7 +22,11 @@ $out = ['speed' => '', 'eta' => '', 'paused' => false, 'queue' => [], 'last' => 
 $qdata = json_decode($qres, true);
 if ($qdata && isset($qdata['queue'])) {
     $q = $qdata['queue'];
-    $out['speed']  = trim($q['speed'] ?? '');
+    // SABnzbd reports KiB per second; show it in the unit chosen in settings
+    $kbps = (float)($q['kbpersec'] ?? 0);
+    $out['speed']  = $cfg['UNITS'] === 'Mb'
+        ? number_format($kbps * 1024 * 8 / 1000000, 0, '.', '') . ' Mbps'
+        : number_format($kbps / 1024, 1, '.', '') . ' MB/s';
     $out['eta']    = $q['timeleft'] ?? '';
     $out['paused'] = (bool)($q['paused'] ?? false);
 
@@ -41,6 +45,30 @@ if ($hres !== false) {
     if ($hdata && isset($hdata['history']['slots'][0])) {
         $out['last'] = $hdata['history']['slots'][0]['name'] ?? '';
     }
+}
+
+// connected servers: only name and connection counts are passed to the browser
+$sres = @file_get_contents("$host/api?mode=fullstatus&skip_dashboard=1&apikey=$key&output=json", false, $ctx);
+$sdata = $sres !== false ? json_decode($sres, true) : null;
+$out['servers'] = [];
+foreach (($sdata['status']['servers'] ?? []) as $srv) {
+    $out['servers'][] = [
+        'name'   => $srv['servername'] ?? '',
+        'active' => (int)($srv['serveractiveconn'] ?? 0),
+        'total'  => (int)($srv['servertotalconn'] ?? 0),
+    ];
+}
+
+// graph, peak and average collected by sampler.php, in the chosen unit
+$live = json_decode((string)@file_get_contents('/tmp/sabnzbd-tile/live.json'), true);
+if ($live) {
+    $mbit = $cfg['UNITS'] === 'Mb';
+    $conv = function ($k) use ($mbit) { return round($mbit ? $k * 1024 * 8 / 1000000 : $k / 1024, $mbit ? 0 : 1); };
+    $unit = $mbit ? ' Mbps' : ' MB/s';
+    $s = $live['stats'];
+    $out['hist'] = array_map($conv, $live['hist']);
+    $out['peak'] = $s['peak'] > 0 ? $conv($s['peak']) . $unit : '';
+    $out['avg']  = $s['count'] > 0 ? $conv($s['sum'] / $s['count']) . $unit : '';
 }
 
 echo json_encode($out);

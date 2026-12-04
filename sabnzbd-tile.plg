@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name      "sabnzbd-tile">
 <!ENTITY author    "00-TapRackBang-00">
-<!ENTITY version   "2026.03.19">
+<!ENTITY version   "2026.12.04">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/00-TapRackBang-00/unraid-sabnzbd-tile/main/sabnzbd-tile.plg">
 <!ENTITY pkgURL    "https://github.com/00-TapRackBang-00/unraid-sabnzbd-tile/releases/download/&version;">
 <!ENTITY plgPATH   "/boot/config/plugins/&name;">
@@ -16,6 +16,12 @@
         support="https://github.com/00-TapRackBang-00/unraid-sabnzbd-tile">
 
 <CHANGES>
+###2026.12.04
+- New: speed units setting (MB/s or Mbps)
+- New: 30-minute speed graph with peak and average speed
+- New: server list with active/total connections
+- Tile keeps a fixed height and uses tighter spacing
+
 ###2026.03.19
 - Fix: renamed page file from NewDashboard.page to SABnzbdDashboard.page to avoid key collision with other plugins using the same filename (e.g. plexstreams-lite), which caused one plugin to overwrite the other in find_pages()
 - Fix: moved tile to column3 to avoid conflict with other column1 plugins (e.g. plexstreams-lite)
@@ -34,13 +40,29 @@
 -->
 <FILE Name="&plgPATH;/&name;.txz" Run="upgradepkg --install-new">
 <URL>&pkgURL;/&name;.txz</URL>
-<MD5>87c5a0df35371dbc645948e4eec942f4</MD5>
+<MD5>5b1985d7a6295bb1e65c2095d4cc1992</MD5>
+</FILE>
+
+<!-- Speed sampler for the graph, peak and average (runs each minute) -->
+<FILE Name="&plgPATH;/&name;.cron">
+<INLINE>
+* * * * * [ -f /usr/local/emhttp/plugins/sabnzbd-tile/sampler.php ] &amp;&amp; /usr/bin/php /usr/local/emhttp/plugins/sabnzbd-tile/sampler.php &gt;/dev/null 2&gt;&amp;1
+</INLINE>
+</FILE>
+
+<FILE Run="/bin/bash">
+<INLINE>
+/usr/local/sbin/update_cron
+</INLINE>
 </FILE>
 
 <FILE Run="/bin/bash" Method="remove">
 <INLINE>
 removepkg &name; 2>/dev/null
 rm -rf /usr/local/emhttp/plugins/&name;
+rm -f &plgPATH;/&name;.cron &plgPATH;/stats.json
+rm -rf /tmp/&name;
+/usr/local/sbin/update_cron
 echo "&name; removed"
 </INLINE>
 </FILE>

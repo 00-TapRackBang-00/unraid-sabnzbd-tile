@@ -7,6 +7,7 @@ $cfgFile = "$plgDir/sabnzbd-tile.cfg";
 $action  = $_POST['action'] ?? 'save';
 $newHost = rtrim(trim($_POST['HOST'] ?? ''), '/');
 $newKey  = trim($_POST['APIKEY'] ?? '');
+$units   = ($_POST['UNITS'] ?? '') === 'Mb' ? 'Mb' : 'MB';
 
 if ($action === 'test') {
     if ($newHost && $newKey) {
@@ -29,7 +30,7 @@ if ($action === 'test') {
 } else {
     if ($newHost && $newKey) {
         if (!is_dir($plgDir)) mkdir($plgDir, 0755, true);
-        file_put_contents($cfgFile, "HOST=$newHost\nAPIKEY=$newKey\n");
+        file_put_contents($cfgFile, "HOST=$newHost\nAPIKEY=$newKey\nUNITS=$units\n");
         echo json_encode(['ok' => true, 'message' => 'Settings saved. Dashboard will refresh on next poll.']);
     } else {
         echo json_encode(['ok' => false, 'message' => 'Both fields are required.']);

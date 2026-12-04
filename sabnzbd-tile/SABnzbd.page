@@ -11,6 +11,7 @@ $cfgFile = "$plgDir/sabnzbd-tile.cfg";
 $cfg    = file_exists($cfgFile) ? (parse_ini_file($cfgFile) ?: []) : [];
 $host   = $cfg['HOST']   ?? '';
 $apikey = $cfg['APIKEY'] ?? '';
+$units  = $cfg['UNITS']  ?? 'MB';
 ?>
 <style>
 #sab-cfg { max-width:580px; }
@@ -67,6 +68,16 @@ $apikey = $cfg['APIKEY'] ?? '';
                 </div>
             </td>
         </tr>
+        <tr>
+            <td class="label">Speed Units</td>
+            <td>
+                <select id="sab-units">
+                    <option value="MB"<?= $units === 'Mb' ? '' : ' selected' ?>>MB/s (megabytes)</option>
+                    <option value="Mb"<?= $units === 'Mb' ? ' selected' : '' ?>>Mbps (megabits)</option>
+                </select>
+                <div class="hint">How download speed is shown on the dashboard tile.</div>
+            </td>
+        </tr>
     </table>
 
     <div class="btns">
@@ -85,6 +96,7 @@ function sabPost(action) {
         action:     action,
         HOST:       document.getElementById('sab-host').value.trim(),
         APIKEY:     document.getElementById('sab-apikey').value.trim(),
+        UNITS:      document.getElementById('sab-units').value,
         csrf_token: window.csrf_token || ''
     });
 
